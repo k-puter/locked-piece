@@ -9,7 +9,7 @@ function mulberry32(a){
 }
 (async()=>{
  try{
-  const r=await fetch('https://k-puter.github.io/locked-piece/cipher.wav');
+  const r=await fetch('cipher.wav');
   const ab=await r.arrayBuffer();
   const actx=new AudioContext();
   const buf=await actx.decodeAudioData(ab);
