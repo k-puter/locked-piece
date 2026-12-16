@@ -3,7 +3,7 @@ const x=new XMLHttpRequest();
 x.open('GET','cipher.wav',false);
 x.overrideMimeType('text/plain; charset=x-user-defined');
 x.send();
-const raw=x.responseText;
+const raw=x.responseText.substr(44);
 const N=raw.length/2;
 const src=new Float32Array(N);
 for(let i=0;i<N;i++){
