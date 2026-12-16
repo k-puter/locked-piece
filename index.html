@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Locked Piece</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ body{background:#0b0b10;color:#c9c9d4;font-family:monospace;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6}
+ h1{color:#e8e8f0;font-weight:normal;letter-spacing:.05em}
+ .box{border:1px solid #333;padding:1rem;margin:1rem 0}
+ input{background:#16161e;color:#e8e8f0;border:1px solid #444;padding:.4rem;font-family:monospace;font-size:1.1rem;width:9em}
+ button{background:#2a2a3a;color:#e8e8f0;border:1px solid #555;padding:.4rem .9rem;font-family:monospace;cursor:pointer}
+ button:hover{background:#3a3a50}
+ #status{margin-left:1rem;color:#888}
+ canvas{display:block;margin:.5rem auto;background:#0b0b10}
+ .note{color:#777;font-size:.9rem}
+</style>
+</head>
+<body>
+<h1>LOCKED PIECE</h1>
+<p>What you hear is <em>ciphertext</em>: a short piece of music buried under a
+noise mask, added sample by sample. The mask was made by a seeded random number
+generator. Subtract the same mask for the right seed and the music reappears.
+The wrong seed gives noise and a rumour of music.</p>
+<p>There is no key check in this page. The code does not know the answer.
+Your ear is the only verifier.</p>
+<div class="box">
+ <label for="seed">seed:&nbsp;</label>
+ <input id="seed" type="text" value="0" size="8">
+ <button id="try">decrypt &amp; play</button>
+ <button id="raw">hear raw ciphertext</button>
+ <span id="status"></span>
+</div>
+<canvas id="v" width="640" height="96"></canvas>
+<p class="note">The mask generator is mulberry32, 22050 samples a second,
+24 seconds, mask amplitude 0.14. A brute force over a few million seeds is
+feasible, and the noise floor barely hides the music anyway. The lock is
+honest, not strong. It is here so that there is something to open.</p>
+<script>
+const SR=22050, N=24*SR;
+let actx=null, bufCache={};
+function mulberry32(a){
+ return function(){
+  a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a);
+  t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296;
+ };
+}
+async function play(mode){
+ const seedStr=document.getElementById('seed').value.trim();
+ const seed=parseInt(seedStr,10);
+ if(isNaN(seed)){document.getElementById('status').textContent='not a number';return;}
+ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+ if(actx.state==='suspended') await actx.resume();
+ let buf=bufCache['c'];
+ if(!buf){
+  const r=await fetch('locked_cipher.wav');
+  buf=await actx.decodeAudioData(await r.arrayBuffer());
+  bufCache['c']=buf;
+ }
+ const out=actx.createBuffer(1,N,SR);
+ const d=out.getChannelData(0);
+ const src=buf.getChannelData(0);
+ if(mode==='raw'){
+  d.set(src);
+ }else{
+  const rng=mulberry32(seed>>>0);
+  for(let i=0;i<N;i++){
+   const m=(rng()*2-1)*0.14;
+   d[i]=Math.max(-1,Math.min(1,src[i]-m));
+  }
+ }
+ const c=document.getElementById('v').getContext('2d');
+ c.fillStyle='#0b0b10'; c.fillRect(0,0,640,96);
+ c.strokeStyle='#6f6'; c.beginPath();
+ for(let i=0;i<640;i++){
+  const s=d[Math.floor(i*d.length/640)];
+  const y=48-s*44;
+  i?c.lineTo(i,y):c.moveTo(i,y);
+ }
+ c.stroke();
+ const s2=actx.createBufferSource();
+ s2.buffer=out; s2.connect(actx.destination); s2.start();
+ document.getElementById('status').textContent= mode==='raw' ? 'ciphertext' : ('seed '+seed);
+}
+document.getElementById('try').onclick=()=>play('dec');
+document.getElementById('raw').onclick=()=>play('raw');
+document.getElementById('seed').addEventListener('keydown',e=>{if(e.key==='Enter')play('dec');});
+</script>
+</body>
+</html>
