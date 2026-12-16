@@ -1,6 +1,7 @@
 <!DOCTYPE html><html><body><div id="out">PENDING</div><script>
 const x=new XMLHttpRequest();
 x.open('GET','cipher.wav',false);
+x.overrideMimeType('text/plain; charset=x-user-defined');
 x.send();
-document.getElementById('out').textContent='XHR:'+x.status+':'+x.response.byteLength;
+document.getElementById('out').textContent='XHR:'+x.status+':'+x.responseText.length;
 </script></body></html>
