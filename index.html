@@ -55,7 +55,7 @@ async function play(mode){
  if(actx.state==='suspended') await actx.resume();
  let buf=bufCache['c'];
  if(!buf){
-  const r=await fetch('locked_cipher.wav');
+  const r=await fetch('cipher.wav');
   buf=await actx.decodeAudioData(await r.arrayBuffer());
   bufCache['c']=buf;
  }
